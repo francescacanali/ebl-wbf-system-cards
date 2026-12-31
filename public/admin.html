@@ -203,6 +203,8 @@ body{font-family:var(--font);background:var(--canvas);color:var(--text-primary);
 <div class="form-group"><label class="form-label">Organisation</label><div class="radio-group"><label class="radio-label"><input type="radio" name="new-org" value="ebl" checked> EBL</label><label class="radio-label"><input type="radio" name="new-org" value="wbf"> WBF</label></div></div>
 <div class="form-group"><label class="form-label">Teams URL</label><input type="text" id="new-teams" class="form-input" placeholder="https://db.eurobridge.org/..."><div class="form-hint">Leave empty if this tournament has no team events.</div></div>
 <div class="form-group"><label class="form-label">Pairs URL</label><input type="text" id="new-pairs" class="form-input" placeholder="https://db.eurobridge.org/..."><div class="form-hint">Leave empty if this tournament has no pair events.</div></div>
+<div class="form-group"><label class="form-label">Group name in the database</label><input type="text" id="new-group" class="form-input" placeholder="e.g. Prague 2027"><div class="form-hint">Exactly as in the GroupDescription column. Needed for the Team Portal; leave empty otherwise.</div></div>
+<div class="form-group"><label class="form-label">Reg folder URL</label><input type="text" id="new-fotis" class="form-input" placeholder="https://db.eurobridge.org/repository/competitions/27prague/Reg"><div class="form-hint">Needed for the Team Portal; leave empty otherwise.</div></div>
 <button class="btn btn-primary" onclick="addTournament()">Add tournament</button>
 </div>
 <div class="card"><div class="card-title">📋 Active tournaments</div><p class="note">Loaded every time you open Manage cards.</p><div id="tournament-list" class="tournament-list"><div class="loading"><div class="spinner"></div>Loading…</div></div></div>
@@ -347,10 +349,15 @@ async function addTournament(){
   if(!code||!name){alert('Enter a code and a name.');return;}
   if(!/^[a-z0-9._-]+$/.test(code)){alert('The code can only contain lowercase letters, digits, ".", "-" and "_".');return;}
   if(!teams&&!pairs){alert('Enter at least one URL.');return;}
-  var r=await fetch(API_BASE+'/config.js',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'add',tournamentCode:code,tournamentData:{name:name,org:org,teamsUrl:teams,pairsUrl:pairs}})});
+  var group=document.getElementById('new-group').value.trim();
+  var fotis=document.getElementById('new-fotis').value.trim().replace(/\/+$/,'');
+  if((group&&!fotis)||(!group&&fotis)){alert('Fill in both the group name and the Reg folder URL, or leave both empty.');return;}
+  var data={name:name,org:org,teamsUrl:teams,pairsUrl:pairs};
+  if(group){data.groupName=group;data.fotisBaseUrl=fotis;}
+  var r=await fetch(API_BASE+'/config.js',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'add',tournamentCode:code,tournamentData:data})});
   if(!r.ok){alert('Could not save the tournament (HTTP '+r.status+').');return;}
   var d=await r.json();CONFIG=d.config;renderList();manageLoaded=false;
-  ['new-code','new-name','new-teams','new-pairs'].forEach(function(id){document.getElementById(id).value='';});
+  ['new-code','new-name','new-teams','new-pairs','new-group','new-fotis'].forEach(function(id){document.getElementById(id).value='';});
 }
 
 async function delTournament(code){
